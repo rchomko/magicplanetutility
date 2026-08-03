@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_earth_daymap.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_earth_nightmap.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_jupiter.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_mars.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_mercury.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_moon.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_neptune.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_saturn.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_sun.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_uranus.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    },
+    {
+      "path": "G:/My Drive/MagicPlanet/output_images/2k_venus_surface.jpg",
+      "kind": "still",
+      "duration_s": 5.0,
+      "speed_dps": -30.0
+    }
+  ]
+}
