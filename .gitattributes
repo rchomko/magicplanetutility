@@ -1,0 +1,5 @@
+# Keep GitHub's language bar honest: this is a Python project.
+*.toc linguist-generated
+*.mpplaylist linguist-language=JSON
+examples/** linguist-vendored
+rect_images/** linguist-vendored

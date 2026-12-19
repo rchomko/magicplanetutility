@@ -1,245 +1,112 @@
-# MagicPlanet Projection Converter — User Guide
+# MagicPlanet Projection Converter
 
-Converts equirectangular (panoramic 2:1) images and videos into the
-azimuthal-equidistant disk format required by the MagicPlanet spherical
-projector.  Output is a 1024×768 letterboxed frame with a 768×768 planet disk.
+[![tests](https://github.com/rchomko/magicplanetutility/actions/workflows/tests.yml/badge.svg)](https://github.com/rchomko/magicplanetutility/actions/workflows/tests.yml)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 
-\---
+A desktop app that turns ordinary planet maps, videos and live satellite
+imagery into content for the **MagicPlanet** spherical projector, the
+rear-projected globe used in science museums, planetariums and classrooms.
 
-## Running the app
+![Equirectangular Earth map converted to a MagicPlanet disk](docs/images/2k_earth_daymap_before_after.jpg)
 
-### Option A — From source (development)
+The globe can only show images in a special "fisheye" disk format. Almost
+every planet map, NASA image and data visualization is published as a flat
+2:1 equirectangular map instead, so getting new content onto the globe
+usually means a slow, one-off conversion in specialist software. This tool
+does it in one click, previews it live, and handles stills, video, spinning
+animations, playlists and near-real-time Earth feeds.
 
-Requires Python and the project dependencies installed.
+![Mercury, Venus, Earth, Mars, Jupiter, Saturn and Neptune as MagicPlanet disks](docs/images/planet_strip.jpg)
+
+## Features
+
+| | |
+|---|---|
+| **Single image & batch** | Convert one JPG/PNG/TIFF/WebP or a whole folder, with optional transparent background. |
+| **Video** | Re-project an equirectangular video frame by frame through ffmpeg, keeping the audio. |
+| **Rotate** | Turn a still planet into a smoothly spinning MP4 at a chosen speed and duration. |
+| **Live feeds** | Pull current Earth imagery from NOAA GOES-East/West and NASA GIBS (true colour, land temperature, active fires), plus a rendered USGS earthquake map, re-projecting geostationary views onto the sphere. Custom URLs can be added. |
+| **Playlist** | Sequence stills and videos, play them full screen on the globe, or export the show to one MP4. |
+| **Live preview** | Yaw / pitch / roll sliders choose which point of the planet sits at the top of the globe, and every export uses them. |
+
+## How it works
+
+The MagicPlanet projects a 768×768 disk (letterboxed in a 1024×768 frame) up
+through a fisheye lens onto the inside of the globe. The disk uses a
+**full-sphere azimuthal-equidistant** projection:
+
+- the disk **centre** is the north pole (top of the globe),
+- the disk **edge** is the south pole,
+- distance from the centre maps linearly to colatitude (0 to π), and
+- angle around the centre maps to longitude.
+
+For every output pixel, [`projection.py`](magicplanet/projection.py)
+computes the matching point on a unit sphere, applies the user's
+yaw/pitch/roll rotation matrix, converts that point back to latitude and
+longitude, and looks up the source pixel. All of that is vectorised with
+NumPy into a lookup table that is built **once** and then reused for every
+frame through OpenCV's `cv2.remap`, which is what makes full-length video
+conversion practical. The image is mirrored because the audience sees it
+through the shell of the globe, from outside a rear projection.
+
+Live geostationary satellite images (GOES) are a different
+projection again; [`live_fetch.py`](magicplanet/live_fetch.py) inverts the
+satellite's view geometry to get back to an equirectangular map first.
+
+## Quick start
 
 ```powershell
-# from the magicplanet/ project folder
+git clone https://github.com/rchomko/magicplanetutility
+cd magicplanetutility
+pip install -r requirements.txt
 python -m magicplanet
 ```
 
-\---
+Video features need [ffmpeg](https://ffmpeg.org/) on your `PATH` (or
+`ffmpeg.exe` next to the project folder). To build a standalone Windows
+`.exe` that needs no Python, run `.\build_exe.ps1`; `.\package.ps1` also
+zips it with a per-user installer.
 
-### Option B — Batch file launcher (Python required, no SmartScreen issues)
+Sample inputs are in [`rect_images/`](rect_images) and
+[`examples/`](examples). The full walkthrough of every tab is in the
+**[User Guide](docs/USER_GUIDE.md)**.
 
-`MagicPlanet.bat` lives in the `MagicPlanet/` parent folder. Double-click it
-to launch the app. It checks for Python and all required packages before
-starting, and prints clear instructions if anything is missing.
-
-**Required Python packages** (install once):
-
-```
-pip install PySide6 numpy opencv-python matplotlib requests
-```
-
-Or from the project folder:
+## Project layout
 
 ```
-pip install -r magicplanet\\requirements.txt
+magicplanet/
+  projection.py      core sphere math: remap tables, letterbox
+  image_convert.py   single and batch image conversion
+  video_convert.py   ffmpeg pipe: decode → remap → encode
+  rotate_render.py   spinning-planet animation
+  live_sources.py    built-in and custom live feed definitions
+  live_fetch.py      downloads, geostationary re-projection, quake map
+  playlist.py        playlist model and MP4 export
+  gui/               PySide6 (Qt) interface, one module per tab;
+                     long jobs run on worker threads so the UI stays responsive
+tests/               pytest suite for the projection math
 ```
 
-If a package is missing, the batch file will tell you exactly which ones and
-give you the install command.
+## Tests
 
-> A console window briefly appears behind the GUI when launched this way —
-> that is normal and can be ignored.
-
-\---
-
-### Option C — Windows standalone executable (recommended for regular use)
-
-Build the `.exe` once; after that anyone can run it without Python installed.
-
-> \*\*Windows Smart App Control note:\*\* Windows 11's Smart App Control may block
-> unsigned executables with no bypass option. If that happens, use the batch
-> file launcher (Option B) instead, or disable Smart App Control in
-> Settings → Privacy \& Security → Windows Security → App \& browser control.
-
-#### Step 1 — Build the executable
-
-Open PowerShell, navigate to the `magicplanet/` project folder, and run:
-
-```powershell
-.\\build\_exe.ps1
+```bash
+pip install numpy opencv-python-headless pytest
+pytest
 ```
 
-PyInstaller is installed automatically if it isn't already.  The script
-bundles `ffmpeg.exe` and `ffprobe.exe` from the parent folder alongside the
-app so the final package is fully self-contained.
+The tests check the projection against known geometry (north pole at the
+centre, south hemisphere at the rim, a 180° pitch swapping them, correct
+disk area and letterboxing). They run automatically on every push through
+GitHub Actions.
 
-Build output lands in:
+## Tech
 
-```
-magicplanet\\dist\\MagicPlanet\\
-```
+Python · NumPy · OpenCV · PySide6 (Qt) · ffmpeg · Matplotlib · PyInstaller
 
-That folder contains `MagicPlanet.exe` plus supporting files — keep them
-together; the `.exe` will not run if moved out of the folder on its own.
+## Image credits
 
-> \*\*Optional flags\*\*
-> - `.\\build\_exe.ps1 -OneFile` — produces a single `MagicPlanet.exe` with no
->   extra files. Easier to share but slower to start (it unpacks on every
->   launch).
-> - `.\\build\_exe.ps1 -Clean` — deletes the previous `build/` and `dist/`
->   folders before rebuilding. Use this if a previous build looks stale.
-
-#### Step 2 — Run the executable
-
-Double-click `dist\\MagicPlanet\\MagicPlanet.exe`, or run it from PowerShell:
-
-```powershell
-.\\dist\\MagicPlanet\\MagicPlanet.exe
-```
-
-#### Step 3 — Share or deploy
-
-Copy the entire `dist\\MagicPlanet\\` folder to any Windows machine (or a USB
-drive / shared folder).  No Python, no ffmpeg install needed — everything is
-bundled inside.
-
-If you built with `-OneFile`, you only need to copy the single
-`dist\\MagicPlanet.exe` file.
-
-\---
-
-## Interface overview
-
-The window is split into two panels:
-
-* **Left — Preview pane**: shows a live preview of the projected planet disk.
-Drag the Yaw / Pitch / Roll sliders to aim the "north pole" of the disk before
-converting. Click **Reset orientation** to return to centre.
-* **Right — Tabs**: choose which kind of conversion to run.
-
-\---
-
-## Tabs
-
-### Single image
-
-Convert one equirectangular image to a planet disk image.
-
-1. Click **Choose…** next to *Input image* and pick a JPG, PNG, TIFF, or WebP.
-2. Adjust orientation sliders in the preview pane if needed.
-3. Click **Save as…** to pick the output file name (PNG or JPEG).
-4. Set *Output size* (default 1024 px square; for the MagicPlanet letterbox
-output use the Video or Rotate tabs instead).
-5. Tick **Transparent background** to get a transparent circle on a PNG.
-6. Click **Convert**.
-
-The output file is named `<original>\_planet.png` by default.
-
-\---
-
-### Batch folder
-
-Convert an entire folder of equirectangular images at once.
-
-1. Click **Choose…** next to *Input folder*.
-2. Click **Choose…** next to *Output folder* (must be a different folder).
-3. Set size and transparency options as with Single image.
-4. Click **Convert folder**.
-
-Progress shows `done / total  current filename`. Click **Cancel** to stop early.
-
-\---
-
-### Video
-
-Convert an equirectangular video to a letterboxed 1024×768 planet disk video.
-Audio is preserved.
-
-1. Click **Choose…** next to *Input* and pick an MP4, MOV, MKV, AVI, or WebM.
-2. Adjust orientation in the preview if needed.
-3. Click **Save as…** to name the output MP4.
-4. Set *Frame* size (default 1024×768).
-5. Adjust *CRF* (quality; lower = better, larger file; default 20) and
-*Preset* (encoding speed; `medium` is a good balance).
-6. Click **Convert video**.
-
-Output is named `<original>\_planet.mp4` by default.
-
-\---
-
-### Rotate
-
-Turn a static planet disk image (already projected) into a smoothly spinning
-MP4.
-
-1. Click **Choose…** next to *Input* and pick a planet disk image, **or** load
-an equirectangular in the preview pane — the path is filled in automatically.
-2. Set *Frame* size (default 1024×768).
-3. Set *Speed* — degrees per second the planet spins (default 20°/s ≈ one full
-rotation every 18 seconds).
-4. Set *Duration* — total video length in seconds.
-5. Set *FPS*, *CRF*, and *Preset* as needed.
-6. Click **Render rotation video**.
-
-\---
-
-### Live feeds
-
-Fetch the latest satellite imagery of Earth and project it live.
-
-1. Pick a source from the dropdown (e.g. NASA Blue Marble, GOES-East, GOES-West,
-Himawari).
-2. Click **Fetch Now** to download and preview the current image.
-3. Tick **Auto-refresh** and set an interval (minutes) to keep it updating
-automatically.
-4. Adjust orientation in the preview pane to align the poles.
-5. Click **Save fetched image as equirectangular…** to save the raw download,
-then switch to the *Single image* tab to convert it.
-
-**Custom sources** — click **Add…** to register any URL that returns a JPG or
-PNG.  Set projection to *equirectangular* or *geostationary* (and enter the
-satellite longitude for geostationary).
-
-\---
-
-### Playlist
-
-Assemble a sequence of planet disk images and videos, preview it in a window,
-and export it to a single MP4.
-
-**Building a playlist**
-
-1. Click **Add image…** to add one or more already-converted planet disk images.
-2. Click **Add video…** to add converted planet disk videos.
-3. Select an item in the list and use **Move up / Move down** to reorder.
-4. For still images, set *Duration* (how long to show it) and *Rotation*
-(spin speed in °/s, or 0 for static).  
-Click **Apply duration / rotation to all items** to copy the current
-settings to every other still in the playlist.
-5. Click **Remove** to delete the selected item.
-
-**Saving and loading**
-
-* **Save…** — writes a `.mpplaylist` file (JSON).  The last-used playlist is
-automatically re-opened next time you launch the app.
-* **Load…** — opens a saved `.mpplaylist` file.
-
-**Playing**
-
-* Tick **Auto-advance** to move through items automatically.
-* Tick **Fullscreen on play** to open the viewer without window chrome.
-* Click **Play** to open the viewer window.
-
-**Exporting to MP4**
-
-1. Set *Frame* size (default 1024×768), *FPS*, and *CRF*.
-2. Click **Export to MP4…** and choose a save location.
-
-\---
-
-## Tips
-
-* **Orientation sliders** affect every export tab — set them once in the preview
-pane and all conversions will use those angles.
-* **CRF 18–22** is visually lossless for most content; CRF 28+ saves space but
-shows compression artefacts on fast motion.
-* **Preset** controls encode speed vs. file size; `fast` is fine for previews,
-`slow` gives the best compression for final output.
-* The MagicPlanet native frame is **1024×768**. Keep that size unless you have a
-reason to change it.
-* Converted files land next to the originals (suffix `\_planet`) unless you
-choose a different path.
-
+Planet textures in `rect_images/` are from
+[Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0).
+Jupiter maps in `examples/` are from NASA/ESA Hubble, NASA Cassini and
+Björn Jónsson. Live imagery comes from NOAA/NESDIS, NASA GIBS and the USGS.

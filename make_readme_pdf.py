@@ -1,4 +1,4 @@
-"""Convert README.md to README.pdf using markdown + xhtml2pdf."""
+"""Convert docs/USER_GUIDE.md to USER_GUIDE.pdf using markdown + xhtml2pdf."""
 
 import sys
 from pathlib import Path
@@ -7,8 +7,8 @@ import markdown
 from xhtml2pdf import pisa
 
 HERE = Path(__file__).parent
-SRC = HERE / "README.md"
-DST = HERE / "README.pdf"
+SRC = HERE / "docs" / "USER_GUIDE.md"
+DST = HERE / "USER_GUIDE.pdf"
 
 CSS = """
 @page { margin: 2cm; }
