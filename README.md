@@ -17,6 +17,15 @@ usually means a slow, one-off conversion in specialist software. This tool
 does it in one click, previews it live, and handles stills, video, spinning
 animations, playlists and near-real-time Earth feeds.
 
+### Why I built this
+
+The legacy computer that ran our MagicPlanet's original proprietary
+software had its hard drive fail, which left the globe with no way to load
+new content. Rather than wait on a replacement, I wrote this tool from
+scratch to do the same job (and more) on any modern Windows PC. I also used
+the project to learn AI-assisted development with Claude Code, working from
+the projection math up through a full desktop interface.
+
 ![Mercury, Venus, Earth, Mars, Jupiter, Saturn and Neptune as MagicPlanet disks](docs/images/planet_strip.jpg)
 
 ## Features
